@@ -5,7 +5,7 @@
   "identifier": "com.triggercn.imgconv",
   "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:1420", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
   "app": {
-    "windows": [{ "title": "imgConv · 图片工坊", "width": 1440, "height": 920, "minWidth": 1000, "minHeight": 680 }],
+    "windows": [{ "title": "imgConv · 图片工坊", "width": 1440, "height": 920, "minWidth": 1000, "minHeight": 680, "theme": "Dark", "backgroundColor": "#202020" }],
     "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'" }
   },
   "bundle": { "active": false }
