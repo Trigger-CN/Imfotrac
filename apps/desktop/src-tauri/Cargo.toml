@@ -11,5 +11,6 @@ tauri-build = { version = "2", features = [] }
 imgconv-core = { path = "../../../crates/imgconv-core" }
 serde.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"

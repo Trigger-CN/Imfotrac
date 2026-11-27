@@ -98,13 +98,21 @@ pub async fn choose_output(app: tauri::AppHandle) -> Result<Option<String>, Stri
         .transpose()?;
     if let Some(path) = path {
         let display = path.to_string_lossy().into_owned();
-        *app.state::<AppState>().output.lock().unwrap() = Some(path);
+        let state = app.state::<AppState>();
+        state
+            .settings
+            .lock()
+            .unwrap()
+            .save_output(Some(path.clone()))?;
+        *state.output.lock().unwrap() = Some(path);
         Ok(Some(display))
     } else {
         Ok(None)
     }
 }
 #[tauri::command]
-pub fn clear_output(state: tauri::State<'_, AppState>) {
+pub fn clear_output(state: tauri::State<'_, AppState>) -> Result<(), String> {
+    state.settings.lock().unwrap().save_output(None)?;
     *state.output.lock().unwrap() = None;
+    Ok(())
 }

@@ -13,6 +13,7 @@
 - 批量任务、有界并发、取消、逐项结果、源文件指纹检查与无覆盖提交。
 - CLI 参数校验、预演、JSON Lines 输出、退出码与 Ctrl+C 取消。
 - 图片不上传；源图不修改；默认写入 `converted/` 并自动重命名冲突文件。
+- 桌面转换配置自动保存恢复（含尺寸、JPEG 背景、冲突策略、输出目录、递归扫描和精确预览偏好）；输入列表和任务不持久化。
 
 ## 模块目录
 
@@ -75,6 +76,27 @@ Windows 可使用 `./scripts/dev.ps1 -Mode test`、`-Mode cli` 或 `-Mode deskto
 
 仅执行 `npm run dev` 会打开用于界面开发的 Web 页面，文件与编码操作必须在 Tauri 桌面环境中使用。
 
+## 配置持久化
+
+桌面端在启动时读取应用配置目录下的 `settings.json`（schema version 1），修改后自动串行写入，普通关闭会等待最后一次保存。输出目录同时恢复到 Rust 后端，不只是恢复界面文字；覆盖策略仍需逐批确认。尺寸和背景控件直接绑定恢复后的参数。CLI 仍由显式参数控制，不读取 GUI 设置。
+
+开发入口默认数据位于 `.cache/app-data` 下；安装后的应用使用 Tauri 平台配置目录（Windows 通常 `%APPDATA%/com.triggercn.imgconv/`，Linux `$XDG_CONFIG_HOME/com.triggercn.imgconv/` 或 `~/.config/...`，macOS `~/Library/Application Support/com.triggercn.imgconv/`）。可用 `IMGCONV_DATA_DIR` 指定数据根目录。文件缺失采用默认值；损坏、未知版本或参数无效时显示错误、使用默认值且不自动覆盖原文件，需要备份并修复/移走该文件后重启。写入采用同目录临时文件及原子替换；强制杀进程/断电不保证未完成的设置变动已保存。
+
+## 三平台打包
+
+```powershell
+.\scripts\package-windows.ps1 -DryRun
+.\scripts\package-windows.ps1
+```
+
+```sh
+sh scripts/package-linux.sh
+sh scripts/package-macos.sh --target aarch64-apple-darwin
+sh scripts/package-macos.sh --target x86_64-apple-darwin
+```
+
+分别在对应原生系统执行。Windows 生成 NSIS 安装包和 CLI zip，Linux 生成 AppImage/deb 和 CLI tar.gz，macOS 生成 DMG 和 CLI tar.gz；产物放 `dist/packages/<version>/<target>/build-*/`。默认不包含 pngquant；可显式提供目标平台工具与许可/来源目录。前置依赖、资源目录格式、未签名开发包和发布合规边界见 [打包说明](scripts/PACKAGING.md)。
+
 ## CLI 示例
 
 构建后执行 `target/debug/imgconv`（Windows 为 `imgconv.exe`），或使用 `cargo run -p imgconv-cli --` 前缀：
@@ -121,5 +143,7 @@ CLI 退出码：0 完成（可含策略跳过）；1 部分失败/扫描遗漏�
 
 - Windows：共享核心 10 项工作流测试、6 项预览测试（含 100 KB 严格边界、三种小图直显与 MIME）、CLI 3 项进程测试通过；Tauri Rust `cargo check` 通过。二进制预览解包的 JPEG/WebP MIME、非法格式拒绝与截断响应检查通过。
 - 本机 debug 基准（2400×1600 合成图，连续 3 次快速预览，含首次代理生成）：WebP 从 40.70 s 降至 7.83 s，PNG 无损从 48.26 s 降至 4.60 s。新版含当前源缓存且代理由 1600px 调整为 1200px；数据不含 IPC/UI，不代表所有图片或发布构建性能。
-- Node 曾将若干 Vue 文件读为 8192 字节、`%TSD-Header-###%` 开头数据，导致 Vite 解析失败。按用户要求删除重建后，当前 `App.vue`、`ComparePreview.vue` 均恢复正常源码读取，最新 `npm run build`（vue-tsc + Vite，25 modules）通过。读取异常的根因仍未确认，未修改或绕过安全软件设置；小图真实桌面显示尚未验收。
+- 本轮配置持久化：3 项设置存储测试通过（默认/往返及输出目录保持、坏文件保留、非法参数不覆盖），核心/CLI 19 项回归测试通过，Tauri `cargo check --locked` 通过。前端类型检查通过；模拟 IPC 的配置加载不覆盖、保存合并、关闭刷新及坏配置写保护检查通过，真实 GUI 重启恢复尚待验收。
+- Node 曾将若干 Vue 文件读为 `%TSD-Header-###%` 数据。本轮 `ConversionSettings.vue` 也出现该读取异常；按用户授权删除重建后，Node 已恢复读取 4745 字节正常源码，完整 `npm run build`（vue-tsc + Vite，28 modules）通过。读取差异的根因仍未确认，未修改安全软件设置。
+- 打包脚本 Node 语法、Windows/Linux/macOS 双架构 dry-run、Windows PowerShell 入口和错误参数/平台失败路径已检查。Windows 实际 release 打包通过，生成约 2.74 MiB 的 NSIS 安装包和约 1.34 MiB 的 CLI zip；SHA256 校验及解压后从不同 cwd 运行 CLI capabilities 检查通过。未安装验收桌面包，未在 Linux/macOS 原生构建，未包含 pngquant 或签名。
 - 已用官网下载的 Windows pngquant 2.17.0 完成本地 CLI 有损转换验证；未执行本轮真实桌面预览/导出验收及 Linux/macOS 测试。当前 JPEG 原生库在本机缺 NASM 的情况下未启用 SIMD，不代表正式发布性能。
