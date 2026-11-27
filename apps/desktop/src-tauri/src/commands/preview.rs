@@ -8,6 +8,8 @@ use tauri::Manager;
 #[derive(serde::Serialize)]
 struct PreviewMetadata {
     original_length: usize,
+    original_mime: &'static str,
+    converted_mime: &'static str,
     output_bytes: Option<u64>,
     width: u32,
     height: u32,
@@ -18,6 +20,8 @@ struct PreviewMetadata {
 fn response(result: imgconv_core::Preview, revision: u64) -> Result<tauri::ipc::Response, String> {
     let metadata = serde_json::to_vec(&PreviewMetadata {
         original_length: result.original.len(),
+        original_mime: result.original_mime,
+        converted_mime: result.converted_mime,
         output_bytes: result.output_bytes,
         width: result.width,
         height: result.height,
@@ -25,7 +29,7 @@ fn response(result: imgconv_core::Preview, revision: u64) -> Result<tauri::ipc::
         revision,
     })
     .map_err(|e| e.to_string())?;
-    // One binary IPC body: little-endian metadata length, JSON metadata, then two PNGs.
+    // One binary IPC body: little-endian metadata length, JSON metadata, then two encoded images.
     let mut body =
         Vec::with_capacity(4 + metadata.len() + result.original.len() + result.converted.len());
     body.extend_from_slice(&(metadata.len() as u32).to_le_bytes());

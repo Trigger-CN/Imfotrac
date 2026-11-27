@@ -16,7 +16,7 @@ defineProps<{
 <template>
   <div class="preview-tools">
     <span class="badge">
-      {{ exact ? '精确编码 · 显示图最长 2400px' : '快速预览 · 最长 1200px · 非最终尺寸' }}
+      {{ exact ? '精确编码 · 小图直显 / 大图最长 2400px' : '快速预览 · 小图直显 / 大图代理 1200px' }}
     </span>
   </div>
   <div class="compare-stage">

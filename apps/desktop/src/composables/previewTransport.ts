@@ -10,9 +10,13 @@ export function decodePreview(buffer: ArrayBuffer): { metadata: PreviewResponse;
   if (!Number.isSafeInteger(metadata.original_length) || metadata.original_length <= 0 || split >= buffer.byteLength) {
     throw new Error('预览图片数据不完整');
   }
+  const types = ['image/png', 'image/jpeg', 'image/webp'];
+  if (!types.includes(metadata.original_mime) || !types.includes(metadata.converted_mime)) {
+    throw new Error('预览图片格式无效');
+  }
   return {
     metadata,
-    original: new Blob([buffer.slice(start, split)], { type: 'image/png' }),
-    converted: new Blob([buffer.slice(split)], { type: 'image/png' }),
+    original: new Blob([buffer.slice(start, split)], { type: metadata.original_mime }),
+    converted: new Blob([buffer.slice(split)], { type: metadata.converted_mime }),
   };
 }
