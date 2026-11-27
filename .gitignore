@@ -1,5 +1,6 @@
 # Agent workspace and temporary artifacts
 /.me/
+/.cache/
 
 # Rust build output (keep Cargo.lock for application reproducibility)
 /target/

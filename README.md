@@ -1,81 +1,125 @@
 # imgConv
 
-面向 Windows、Linux、macOS 的本地批量图片转换与压缩应用，计划同时提供桌面 GUI 和独立的纯命令行工具。
+本地批量图片转换与压缩应用，采用 **Tauri 2 + Vue 3 + TypeScript + Rust**。提供桌面 GUI 与不依赖图形环境的独立 CLI，目标平台为 Windows、Linux、macOS。
 
-> **当前状态：设计阶段。** 仓库尚未包含应用代码、可执行程序或安装包；下文功能和命令均为设计目标，不代表已经实现。
+> **当前状态：开发中的功能原型，不是正式发布版。** 已有模块化代码与构建入口；完整目标见 [DESIGN.md](DESIGN.md)。当前实现边界见下文，不应将设计中的全部能力视为已完成。
 
-## 计划功能
+## 当前功能
 
-- **批量转换**：首版覆盖静态 PNG、JPEG、WebP，后续按需加入 AVIF。
-- **文件与文件夹导入**：打开单图、多图或文件夹，支持拖放、递归扫描、缩略图列表与批量选择。
-- **转换前后对比**：同步缩放和平移、分屏和滑杆对比；快速预览用于交互，精确编码预览用于检查真实细节和文件大小。
-- **PNG 压缩**：pngquant 有损量化与 oxipng 无损优化。
-- **安全导出**：默认不修改源图、不覆盖已有文件，保留相对目录结构，提供冲突预检、取消与逐项结果。
-- **无界面运行**：独立 Rust CLI 与桌面版共用转换核心，不依赖 Tauri、WebView 或图形会话。
-- **本地处理**：不上传图片，不引入云处理或账号系统。
+- 文件/文件夹导入、默认递归扫描（可关闭）、重复路径去重、虚拟列表与批量选择。
+- 静态 PNG / JPEG / WebP 转换，JPEG 背景合成，可选等比缩小。
+- oxipng 库级 PNG 无损优化；pngquant 有损量化适配（需另外提供工具）。
+- 快速/精确编码预览：左原图、右转换结果，各自独立缩放/拖动；精确模式显示真实编码大小。快速模式使用最长 1200px 的当前源代理缓存，跳过无视觉变化的 PNG 无损优化，通过二进制 IPC 传输显示图。
+- 批量任务、有界并发、取消、逐项结果、源文件指纹检查与无覆盖提交。
+- CLI 参数校验、预演、JSON Lines 输出、退出码与 Ctrl+C 取消。
+- 图片不上传；源图不修改；默认写入 `converted/` 并自动重命名冲突文件。
 
-首版不支持动画转码、RAW、HEIC、PDF/SVG 渲染和专业图像编辑。详细支持边界、色彩管理与元数据策略见 [设计文档](DESIGN.md)。
+## 模块目录
 
-## 技术方案
-
-| 层次 | 方案 |
-| --- | --- |
-| 桌面外壳 | Tauri 2 |
-| 界面 | Vue 3 + TypeScript |
-| 共享处理核心 | Rust：文件发现、参数校验、任务调度、转换、缓存和安全输出 |
-| PNG 有损压缩 | pngquant，初版通过随包可执行文件调用 |
-| PNG 无损优化 | oxipng，优先库级集成 |
-| JPEG / WebP | libjpeg-turbo / libwebp 适配器，具体绑定待实现阶段验证 |
-| 命令行 | 独立 Rust 可执行程序，使用 clap 解析参数 |
-
-GUI 与 CLI 共用处理逻辑，而不是启动桌面程序后隐藏窗口。原生编解码依赖需要针对各操作系统和 CPU 架构分别构建。
-
-## CLI 使用示意（尚未实现）
-
-以下命令用于说明计划中的接口，目前不能在本仓库直接运行：
-
-```sh
-# 递归批量转换为 WebP
-imgconv convert ./photos --to webp --quality 82 --output ./export
-
-# 单图转 JPEG
-imgconv convert ./logo.png --to jpeg --quality 90 --background '#FFFFFF'
-
-# PNG 无损优化，仅保存更小的结果
-imgconv convert ./screenshots --to png --png-mode lossless --input-format png --only-if-smaller
-
-# 预演输出计划，不生成转换文件
-imgconv convert ./photos --to webp --dry-run
-
-# 为脚本输出 JSON Lines 结果
-imgconv convert ./photos --to webp --output ./export --json > result.jsonl
+```text
+crates/
+  imgconv-codecs/src/
+    decode.rs           # 探测、解码、方向与支持边界检查
+    encoders/           # PNG / JPEG / WebP 独立适配
+    options.rs          # 格式参数
+    tools.rs            # 外部工具定位与能力表
+  imgconv-core/src/
+    discovery.rs        # 文件发现
+    plan.rs             # 输出映射和预检
+    output.rs           # 路径检查和原子提交
+    runner.rs           # 并发、取消、转换流水线
+    preview.rs          # 共用编码预览
+    model.rs            # 跨入口领域模型
+  imgconv-cli/src/
+    args.rs             # 命令参数
+    report.rs           # 文本/JSON 报告
+apps/desktop/
+  src/components/       # 列表、对比预览、转换设置
+  src/composables/      # 工作区状态及桌面事件
+  src/styles/           # 主题与布局
+  src-tauri/src/
+    commands/           # 导入、批次、预览接口
+    state.rs            # 桌面会话状态
+resources/codecs/       # 原生资源布置和许可证说明
+scripts/                # 开发入口
 ```
 
-完整参数、退出码和输出规则见 [DESIGN.md 第 7 节](DESIGN.md#7-纯命令行模式)。
+GUI 与 CLI 复用 Rust 核心；CLI 不链接 Tauri/WebView，也不是隐藏的桌面窗口。
 
-## 文档与开发路线
+## 开发环境
 
-- [DESIGN.md](DESIGN.md)：需求、交互、架构、数据模型、预览机制、CLI 契约、性能、安全、分发及验收标准。
-- 当前尚无构建入口或测试工程，依赖版本与平台最低要求待实施阶段确定。
+- Rust 1.88+、Node.js 20（前端依赖以 lockfile 为准）、npm。
+- 原生 C/C++ 编译工具链和 CMake；建议安装 NASM 以启用 libjpeg-turbo SIMD。
+- Windows：Visual Studio C++ 工具链、WebView2。CMake 需支持已安装的 Visual Studio 版本。
+- Linux/macOS：还需 Tauri 对应平台开发依赖，参见 [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)。CLI 本身不要求 WebKitGTK、X11 或 Wayland。
+- 锁文件 `Cargo.lock`、`apps/desktop/package-lock.json` 纳入版本管理。
 
-计划按以下顺序推进：
+### 构建与测试
 
-1. 共享 Rust 核心与 CLI 骨架，优先完成扫描和输出预检。
-2. PNG / JPEG / WebP 编码流水线及核心集成测试。
-3. 桌面文件导入、图片列表和批量任务界面。
-4. 快速/精确预览、同步对比与缓存。
-5. 三平台性能验证、干净环境安装测试和正式分发。
-6. 按实际需求增加 AVIF 等能力。
+```sh
+# 仓库根目录；默认成员不包含桌面端
+cargo test --workspace --exclude imgconv-desktop
+cargo build -p imgconv-cli
+cargo run -p imgconv-cli -- --help
 
-## 许可证与第三方依赖
+# 前端与桌面
+cd apps/desktop
+npm ci
+npm run build
+npm run tauri dev
+```
 
-本项目的许可证尚未确定，当前仓库不作开源授权声明。
+`npm run tauri ...` 通过 `scripts/tauri.mjs` 启动，默认将 Cargo/npm/应用数据放入仓库 `.cache/`（保留显式设置的路径）。Windows 下只对其子进程设置原生构建参数 `/Z7 /FS`、单任务构建，并优先检测 Visual Studio 自带 CMake，避免直接调用 CLI 时遗漏开发环境设置；不修改系统环境、全局 Cargo 缓存或依赖源码。已有 `CMAKE`、`CFLAGS` 等显式设置会保留。
 
-pngquant / libimagequant 的 GPL 或商业许可路线需要在分发前明确；通过命令行调用并不自动免除合规义务。其他编解码库、绑定及传递依赖也需逐项核对许可证，并随发布包提供必要声明。
+Windows 可使用 `./scripts/dev.ps1 -Mode test`、`-Mode cli` 或 `-Mode desktop`。脚本将缓存/临时文件放在仓库 `.cache/` 下，并在检测到本机 VS 2026 自带 CMake 时使用它；不会修改全局环境。首次桌面运行前仍需执行 `npm ci`。
 
-## 参考
+仅执行 `npm run dev` 会打开用于界面开发的 Web 页面，文件与编码操作必须在 Tauri 桌面环境中使用。
 
-- [Tauri](https://v2.tauri.app/)
-- [Vue](https://vuejs.org/)
-- [pngquant](https://pngquant.org/)
-- [oxipng](https://github.com/oxipng/oxipng)
+## CLI 示例
+
+构建后执行 `target/debug/imgconv`（Windows 为 `imgconv.exe`），或使用 `cargo run -p imgconv-cli --` 前缀：
+
+```sh
+imgconv convert ./photos --to webp --quality 82 --output ./export
+imgconv convert ./logo.png --to jpeg --quality 90 --background '#FFFFFF'
+imgconv convert ./screenshots --to png --png-mode lossless --input-format png --only-if-smaller
+imgconv convert ./photos --to webp --no-recursive --dry-run
+imgconv convert ./photos --to webp --output ./export --json > result.jsonl
+imgconv capabilities --json
+```
+
+PNG 有损压缩需要将合法取得的 pngquant 放入可执行文件旁的 `codecs/`，或显式指定：
+
+```sh
+imgconv convert ./photos --to png --png-mode lossy --png-quality 65-85 --pngquant /absolute/path/to/pngquant
+```
+
+Windows 将路径替换为对应 `.exe`。未安装 pngquant 时，有损模式明确不可用，不影响 PNG 无损、JPEG、WebP。详见 [资源说明](resources/codecs/README.md)。
+
+CLI 退出码：0 完成（可含策略跳过）；1 部分失败/扫描遗漏；2 输入或参数错误；3 全局环境错误；130 取消。详细参数以 `--help` 和 `args.rs` 为当前实现依据。
+
+## 当前限制与后续工作
+
+- 这是第一轮实现，尚未完成 DESIGN.md 全部验收项，暂未制作签名安装包或验证 Linux/macOS。
+- 未内置 pngquant 二进制；正式分发前需确认许可证、资源复制和三平台工具版本。
+- ICC→sRGB 颜色管理尚未接入：重编码时显式拒绝 ICC 图片和非标准 PNG gamma，不静默丢弃 profile；PNG 原文件无损路径可保留色彩信息。更复杂色彩声明、CMYK 等仍需完善测试。
+- 首版只处理静态、通用路径 8-bit SDR 图片；不支持 AVIF、HEIC、RAW、动画和 PDF/SVG。
+- 列表当前使用格式图标，缩略图服务、格式/状态筛选、移除与失败项快捷重试待补充。
+- 精确模式编码完整尺寸，但显示图最长边为 2400 px；放大不是全分辨率像素检查。预览目前通过受控 ID 返回有限显示图字节，尚未实现资源协议、LRU 缓存和精确结果导出复用。
+- 扫描目前逐项事件；批次快照恢复、分批事件和全量 JSON schema 校验待完善。
+- 内存预算采用保守估算和 100 MP 上限，不是硬隔离；预览资源预算和大图峰值需进一步基准验证。
+- 原生库不可中断部分在安全检查点响应取消。运行任务时关闭窗口会请求取消并保持窗口，任务结束后再次关闭。
+- overwrite 的目录竞态和跨平台文件系统细节仍需发布前加固；首版推荐默认 rename。
+
+## 文档与许可
+
+[DESIGN.md](DESIGN.md) 保留完整目标架构与验收标准；它与本节当前状态分别描述“目标”和“已实现范围”。
+
+本项目许可证尚未确定。pngquant/libimagequant 的 GPL 或商业许可需在分发前落实，子进程调用不自动免除合规义务。oxipng、libjpeg-turbo、libwebp 和所有绑定及传递依赖需随发布附必要声明与来源记录。当前仓库未提供正式二进制分发或完整 SBOM。
+
+## 本轮验证记录
+
+- Windows：共享核心 10 项工作流测试、新增 3 项预览测试、CLI 3 项进程测试通过；本轮 Tauri Rust `cargo check` 通过。二进制预览解包的有效响应/截断响应检查通过。
+- 本机 debug 基准（2400×1600 合成图，连续 3 次快速预览，含首次代理生成）：WebP 从 40.70 s 降至 7.83 s，PNG 无损从 48.26 s 降至 4.60 s。新版含当前源缓存且代理由 1600px 调整为 1200px；数据不含 IPC/UI，不代表所有图片或发布构建性能。
+- 本轮修改后 Node 曾将 `ComparePreview.vue`、`PreviewPane.vue` 读作 8192 字节、`%TSD-Header-###%` 开头的数据，导致 Vite 解析失败。按用户要求分别删除并重新生成后，两组件均恢复正常源码读取，最新 `npm run build`（vue-tsc + Vite，25 modules）通过。读取异常的具体原因仍未确认，未修改或绕过安全软件设置；双区真实交互尚未验收。
+- 已用官网下载的 Windows pngquant 2.17.0 完成本地 CLI 有损转换验证；未执行本轮真实桌面预览/导出验收及 Linux/macOS 测试。当前 JPEG 原生库在本机缺 NASM 的情况下未启用 SIMD，不代表正式发布性能。

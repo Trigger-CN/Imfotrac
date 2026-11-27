@@ -1,0 +1,14 @@
+[package]
+name = "imgconv-codecs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+image.workspace = true
+tempfile.workspace = true
+oxipng = { version = "10.2.1", default-features = false }
+turbojpeg = { version = "1.5.1", default-features = false, features = ["cmake"] }
+webp = { version = "0.3.1", default-features = false }
