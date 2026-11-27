@@ -1,0 +1,31 @@
+# Agent workspace and temporary artifacts
+/.me/
+
+# Rust build output (keep Cargo.lock for application reproducibility)
+/target/
+
+# Frontend dependencies and generated output
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Tauri-generated schemas
+/apps/desktop/src-tauri/gen/schemas/
+
+# Local environment configuration (keep shareable examples)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local logs and editor swap files
+*.log
+*.swp
+*.swo
+*~
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
