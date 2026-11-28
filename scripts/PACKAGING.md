@@ -34,7 +34,41 @@ node scripts/package.mjs --help
 - 输出：`dist/packages/<version>/<target>/build-<unique>/`，含桌面安装包、CLI archive、CLI 展开目录、依赖清单、开发包分发提示、SHA256SUMS。每次唯一目录，不覆盖已有产物。构建缓存会比较大，可在确认无构建运行后自行清理对应目录。
 - GUI 正常运行使用系统应用配置目录，构建进程的 `IMGCONV_DATA_DIR` 不嵌入安装包；不会要求最终用户写仓库目录。
 - Windows 默认采用 Tauri 的 WebView2 下载引导策略，安装环境可能需要联网；不包含完整离线运行时。Linux 需在预期最低 glibc 基线系统构建，并核对 WebKitGTK/系统动态依赖，CLI archive 不代表全静态二进制；macOS 需 Xcode Command Line Tools，不能假设 Intel/ARM 编码器二进制可互换。
-- 目前无签名、公证、自动发布配置。不注入或读取签名凭据。macOS/Windows 对未签名开发产物可能显示系统警告；正式发布需另行配置并验证签名/公证。
+- 目前无签名、公证配置，不注入或读取签名凭据。macOS/Windows 对未签名开发产物可能显示系统警告；正式发布需另行配置并验证签名/公证。GitHub tag 构建和草稿 Release 见下节。
+
+## GitHub tag 自动构建
+
+`.github/workflows/release.yml` 在推送 `v*` tag 时运行；版本必须为 `vMAJOR.MINOR.PATCH`（可带 `-rc.1` 等 SemVer 预发布后缀，不支持 `+build`）。tag 去掉 `v` 后必须与以下版本全部一致，否则在编译前失败：
+
+- 根 `Cargo.toml` 的 `[workspace.package].version`。
+- `apps/desktop/src-tauri/tauri.conf.json` 的 `version`。
+- `apps/desktop/package.json`、`package-lock.json` 根及根 package 的 `version`。
+
+例如当前版本 `0.1.0`，先提交版本/代码改动，再由维护者执行：
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+新版本还应同步 `Cargo.lock` 内本项目包的版本，并在 `apps/desktop` 更新 npm lock；工作流使用 locked Cargo 构建及 `npm ci`，锁文件过期会失败。不自动改版本、不创建或推送 tag。
+
+四个 GitHub-hosted 原生构建任务：Windows `windows-2022` x64，Linux `ubuntu-22.04` x64，macOS `macos-15-intel` Intel 和 `macos-15` Apple Silicon。Linux 任务安装 Tauri/WebKitGTK 4.1 及原生编码库的构建依赖；各任务安装 Node 22、Rust stable、Python 3.12，复用 `package.mjs`，必带对应 pngquant。CI 不签名、不公证，也不需要额外 PAT 或签名 secrets。
+
+所有构建成功后汇总为同一 **Draft Release（草稿）**：Windows NSIS、Linux AppImage/deb、双架构 macOS DMG、各目标独立 CLI 归档及按 target 区分的依赖清单、分发提示和 SHA256SUMS。构建任务只读仓库，汇总任务使用 `GITHUB_TOKEN` 的 `contents: write`；仓库/组织策略必须允许该权限和 Actions。相同 tag 的并发执行串行化；重跑可更新已有草稿资源，但拒绝修改已经公开的 Release。某个平台失败时不会创建新 Release；成功任务的 Actions artifacts 保留 14 天供排查。
+
+收集脚本 `scripts/release.py` 要求每目标仅一个新打包目录，校验文件集合及 SHA-256，再重命名同名元数据以避免平台间覆盖。汇总后再次校验四份 SHA256SUMS。CLI 归档保留执行权限；不用 Actions artifact 直接传裸 Unix 可执行文件。
+
+**草稿不会自动公开。** 完成本节下方 GPL 对应源码/应用许可证/第三方 notices 审核和各平台安装验收后，再由维护者检查并发布草稿。GitHub 自动生成的项目源码归档不代替 pngquant 等工具的完整对应源码。预发布 tag 也先生成草稿，公开时按需勾选 prerelease。
+
+本地验证辅助逻辑：
+
+```sh
+python -B scripts/test_release.py
+python scripts/release.py version v0.1.0
+```
+
+本地 Windows 检查不能证明 GitHub runner 上三系统构建成功；首次推送合法 tag 后仍应检查 Actions 的全部四个任务。
 
 ## 必需 pngquant 资源
 

@@ -101,6 +101,8 @@ sh scripts/package-macos.sh --target x86_64-apple-darwin
 
 分别在对应原生系统执行。Windows 生成 NSIS 安装包和 CLI zip，Linux 生成 AppImage/deb 和 CLI tar.gz，macOS 生成 DMG 和 CLI tar.gz；产物放 `dist/packages/<version>/<target>/build-*/`。四个目标已提供 `resources/codecs/<target>/` 的官网 pngquant、原始许可和来源记录：Windows 2.17.0、Linux x86_64 / macOS 双架构 3.0.3。缺失即停止打包，可用 `--codecs` 覆盖目录。资源恢复脚本、固定hash、前置依赖和 GPL 发布边界见 [打包说明](scripts/PACKAGING.md)。
 
+推送与项目版本一致的 `v*` tag（如 `v0.1.0`）会触发 [GitHub Actions](.github/workflows/release.yml)，在 Windows x64、Linux x64、macOS Intel/Apple Silicon 原生构建，全部成功后上传至同一个 **Draft Release**。包含安装包、独立 CLI、pngquant 和分目标校验和；不自动公开、不签名。版本更新、触发命令和发布前许可证/源码审核要求见 [自动构建说明](scripts/PACKAGING.md#github-tag-自动构建)。
+
 ## CLI 示例
 
 构建后执行 `target/debug/imfotrac`（Windows 为 `imfotrac.exe`），或使用 `cargo run -p imgconv-cli --` 前缀：

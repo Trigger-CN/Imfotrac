@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate tag and project versions
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python scripts/release.py version "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            platform: windows
+            target: x86_64-pc-windows-msvc
+          - runner: ubuntu-22.04
+            platform: linux
+            target: x86_64-unknown-linux-gnu
+          - runner: macos-15-intel
+            platform: macos
+            target: x86_64-apple-darwin
+          - runner: macos-15
+            platform: macos
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_HOME: ${{ github.workspace }}/.cache/cargo
+      npm_config_cache: ${{ github.workspace }}/.cache/npm
+      NO_COLOR: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake nasm curl wget file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf libfuse2
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: npm ci
+      - name: Test packaging helpers
+        run: |
+          python -B scripts/test_release.py
+          python -B scripts/test_prepare_pngquant.py
+          node --test scripts/package.test.mjs
+      - name: Build native desktop and headless CLI packages
+        run: node scripts/package.mjs ${{ matrix.platform }} --target ${{ matrix.target }}
+      - name: Collect and verify release assets
+        run: python scripts/release.py collect --version ${{ needs.validate.outputs.version }} --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: [validate, build]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist/release-assets
+          merge-multiple: true
+      - name: Verify downloaded assets
+        working-directory: dist/release-assets
+        run: |
+          test "$(find . -maxdepth 1 -name 'SHA256SUMS-*.txt' | wc -l)" -eq 4
+          for checksums in SHA256SUMS-*.txt; do sha256sum --check "$checksums"; done
+      - name: Create or update draft release
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Never replace assets in an already published release on a rerun.
+          if gh release view "$RELEASE_TAG" --json isDraft > release-state.json 2> release-view.err; then
+            python -c 'import json; assert json.load(open("release-state.json"))["isDraft"], "Refusing to modify a published release"'
+          else
+            # Creation fails safely if lookup failed for a reason other than absence.
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "Imfotrac $RELEASE_TAG" --notes-file .github/release-notes.md
+          fi
+          gh release upload "$RELEASE_TAG" dist/release-assets/* --clobber
