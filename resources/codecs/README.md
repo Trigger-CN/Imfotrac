@@ -4,4 +4,4 @@ JPEG（libjpeg-turbo）、WebP（libwebp）和 oxipng 通过 Rust 依赖构建�
 
 开发/CLI 使用：将合法取得的 `pngquant.exe`（Windows）或 `pngquant`（Linux/macOS）放入最终可执行文件旁的 `codecs/`；CLI 也可传 `--pngquant <绝对路径>`。macOS/Linux 需有可执行权限。桌面启动时通过能力表展示 PNG 有损模式是否可用。
 
-本目录存放资源说明；尚未内置第三方二进制。三平台打包入口接受显式 `--codecs` 资源目录，检查 LICENSE.txt / SOURCE.txt，并同时复制到 GUI 资源和独立 CLI 包，详见 [打包说明](../../scripts/PACKAGING.md)。发布前仍须按 OS/架构构建、核对许可证，附带版本、来源、许可声明与校验和。缺失 pngquant 时 PNG 标准/无损、JPEG、WebP 仍可用，有损模式明确报错。
+发布工具按 `resources/codecs/<target>/` 放置。当前 `x86_64-pc-windows-msvc/` 含官方 Windows pngquant 2.17.0 原始二进制、LICENSE.txt、原始 README 和 SOURCE.txt（来源/校验/合规边界）；其他平台需提供匹配工具。打包默认要求该目录完整，也支持显式 `--codecs` 覆盖，将全部文件复制到 GUI 资源、原始桌面exe旁和独立 CLI 包；缺失即失败。详见 [打包说明](../../scripts/PACKAGING.md)。正式对外分发前仍须落实 GPL/商业授权及完整对应源码等义务，不应将来源URL或本地开发包视为合规发布。

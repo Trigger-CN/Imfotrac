@@ -95,7 +95,7 @@ sh scripts/package-macos.sh --target aarch64-apple-darwin
 sh scripts/package-macos.sh --target x86_64-apple-darwin
 ```
 
-分别在对应原生系统执行。Windows 生成 NSIS 安装包和 CLI zip，Linux 生成 AppImage/deb 和 CLI tar.gz，macOS 生成 DMG 和 CLI tar.gz；产物放 `dist/packages/<version>/<target>/build-*/`。默认不包含 pngquant；可显式提供目标平台工具与许可/来源目录。前置依赖、资源目录格式、未签名开发包和发布合规边界见 [打包说明](scripts/PACKAGING.md)。
+分别在对应原生系统执行。Windows 生成 NSIS 安装包和 CLI zip，Linux 生成 AppImage/deb 和 CLI tar.gz，macOS 生成 DMG 和 CLI tar.gz；产物放 `dist/packages/<version>/<target>/build-*/`。默认必须包含 `resources/codecs/<target>/` 的 pngquant 和许可/来源文件；Windows 已提供 2.17.0，其他平台需准备匹配工具，缺失即停止打包。可用 `--codecs` 覆盖资源目录。前置依赖、资源目录格式、未签名开发包和发布合规边界见 [打包说明](scripts/PACKAGING.md)。
 
 ## CLI 示例
 
@@ -123,7 +123,7 @@ CLI 退出码：0 完成（可含策略跳过）；1 部分失败/扫描遗漏�
 ## 当前限制与后续工作
 
 - 这是第一轮实现，尚未完成 DESIGN.md 全部验收项，暂未制作签名安装包或验证 Linux/macOS。
-- 未内置 pngquant 二进制；正式分发前需确认许可证、资源复制和三平台工具版本。
+- Windows 打包资源已包含 pngquant 2.17.0；Linux/macOS 工具仍需按目标平台提供。正式对外分发前需落实 GPL/商业许可、完整对应源码和其他依赖声明，提供来源URL不等于已完成合规。
 - ICC→sRGB 颜色管理尚未接入：重编码时显式拒绝 ICC 图片和非标准 PNG gamma，不静默丢弃 profile；PNG 原文件无损路径可保留色彩信息。更复杂色彩声明、CMYK 等仍需完善测试。
 - 首版只处理静态、通用路径 8-bit SDR 图片；不支持 AVIF、HEIC、RAW、动画和 PDF/SVG。
 - 列表当前使用格式图标，缩略图服务、格式/状态筛选、移除与失败项快捷重试待补充。
@@ -145,5 +145,5 @@ CLI 退出码：0 完成（可含策略跳过）；1 部分失败/扫描遗漏�
 - 本机 debug 基准（2400×1600 合成图，连续 3 次快速预览，含首次代理生成）：WebP 从 40.70 s 降至 7.83 s，PNG 无损从 48.26 s 降至 4.60 s。新版含当前源缓存且代理由 1600px 调整为 1200px；数据不含 IPC/UI，不代表所有图片或发布构建性能。
 - 本轮配置持久化：3 项设置存储测试通过（默认/往返及输出目录保持、坏文件保留、非法参数不覆盖），核心/CLI 19 项回归测试通过，Tauri `cargo check --locked` 通过。前端类型检查通过；模拟 IPC 的配置加载不覆盖、保存合并、关闭刷新及坏配置写保护检查通过，真实 GUI 重启恢复尚待验收。
 - Node 曾将若干 Vue 文件读为 `%TSD-Header-###%` 数据。本轮 `ConversionSettings.vue` 也出现该读取异常；按用户授权删除重建后，Node 已恢复读取 4745 字节正常源码，完整 `npm run build`（vue-tsc + Vite，28 modules）通过。读取差异的根因仍未确认，未修改安全软件设置。
-- 打包脚本 Node 语法、Windows/Linux/macOS 双架构 dry-run、Windows PowerShell 入口和错误参数/平台失败路径已检查。Windows 实际 release 打包通过，生成约 2.74 MiB 的 NSIS 安装包和约 1.34 MiB 的 CLI zip；SHA256 校验及解压后从不同 cwd 运行 CLI capabilities 检查通过。未安装验收桌面包，未在 Linux/macOS 原生构建，未包含 pngquant 或签名。
-- 已用官网下载的 Windows pngquant 2.17.0 完成本地 CLI 有损转换验证；未执行本轮真实桌面预览/导出验收及 Linux/macOS 测试。当前 JPEG 原生库在本机缺 NASM 的情况下未启用 SIMD，不代表正式发布性能。
+- 打包脚本 4 项 Node 测试通过（默认资源、许可/来源文件必需、三种非Windows目标资源选择、错误路径/参数）。Windows release 和含 pngquant 2.17.0 的 NSIS 安装包生成成功（约 3.02 MiB），CLI zip 同时含工具及许可/来源文件；SHA256、解压后不同 cwd 的 png-lossy 能力和实际 PNG 有损转换检查通过。生成的 NSIS 指令确认安装 `codecs/pngquant.exe`，原始 desktop exe 旁也复制 codecs；未执行安装器、未验收安装后 GUI，未签名。首次 NSIS 工具解压曾报拒绝访问，保留原缓存重试成功，未修改权限或安全设置。
+- Linux/macOS 尚未原生构建，需准备各自 pngquant 后再运行打包。未执行本轮真实桌面预览/导出验收；当前 JPEG 原生库在本机缺 NASM 的情况下未启用 SIMD，不代表正式发布性能。

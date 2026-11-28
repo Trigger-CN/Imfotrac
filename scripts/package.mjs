@@ -28,7 +28,7 @@ function files(directory, rejectLinks=false) {
 function main() {
   const args=process.argv.slice(2), platform=args.shift();
   if(platform==='--help' || !platform) {
-    console.log('Usage: node scripts/package.mjs <windows|linux|macos> [--target <triple>] [--codecs <directory>] [--dry-run]\nNative host only. Output: dist/packages/<version>/<target>/<unique-run>/\nOptional codecs directory must contain pngquant[.exe], LICENSE.txt and SOURCE.txt (version/source/hash/compliance notes).\nInstall frontend dependencies with npm ci first. No signing or publication is configured by this script.');
+    console.log('Usage: node scripts/package.mjs <windows|linux|macos> [--target <triple>] [--codecs <directory>] [--dry-run]\nNative host only. Output: dist/packages/<version>/<target>/<unique-run>/\npngquant is required. Default codecs: resources/codecs/<target>/. Must contain pngquant[.exe], LICENSE.txt and SOURCE.txt.\nInstall frontend dependencies with npm ci first. No signing or publication is configured by this script.');
     return;
   }
   const config=targets[platform];
@@ -46,6 +46,8 @@ function main() {
   target ||= platform==='macos' && process.arch==='arm64' ? config.triples[0] : config.triples.at(-1);
   if(!config.triples.includes(target)) throw new Error(`Unsupported ${platform} target: ${target}`);
   if(!dry && process.platform!==config.host) throw new Error(`Build ${platform} packages on ${config.host}, not ${process.platform}`);
+  codecs ||= path.join(root,'resources','codecs',target);
+  if(!existsSync(codecs)) throw new Error(`Missing pngquant resources for ${target}: ${codecs}. Supply --codecs with the target binary, LICENSE.txt and SOURCE.txt.`);
   const codecFiles={};
   if(codecs) {
     if(lstatSync(codecs).isSymbolicLink()) throw new Error('Codecs directory must not be a symlink');
@@ -55,6 +57,11 @@ function main() {
       if(!existsSync(full) || !lstatSync(full).isFile() || lstatSync(full).isSymbolicLink()) throw new Error(`Missing regular file: ${full}`);
     }
     if(!dry && platform!=='windows') accessSync(path.join(codecs,binary),constants.X_OK);
+    if(!dry) {
+      const probe=spawnSync(path.join(codecs,binary),['--version'],{encoding:'utf8',timeout:10000});
+      if(probe.error || probe.status!==0) throw new Error(`Cannot execute target pngquant: ${probe.error?.message || probe.stderr || probe.status}`);
+      console.log(`Bundling pngquant: ${probe.stdout.trim()}`);
+    }
     for(const full of files(codecs,true)) codecFiles[full]=`codecs/${path.relative(codecs,full).split(path.sep).join('/')}`;
   }
   const version=JSON.parse(readFileSync(path.join(desktop,'src-tauri/tauri.conf.json'),'utf8')).version;
@@ -76,6 +83,8 @@ function main() {
   run('cargo',['build','--locked','--release','-p','imgconv-cli',...targetArgs],env);
   run(process.execPath,[path.join(root,'scripts/tauri.mjs'),'build','--ci','--no-sign',...targetArgs,'--bundles',...config.bundles,'--config',overlay,'--','--locked'],env);
   const release=path.join(env.CARGO_TARGET_DIR,...(host===target?[]:[target]),'release');
+  // The raw desktop executable also needs its adjacent codecs, not only the installer.
+  cpSync(codecs,path.join(release,'codecs'),{recursive:true});
   const parent=path.join(root,'dist','packages',version,target);
   mkdirSync(parent,{recursive:true});
   const out=mkdtempSync(path.join(parent,'build-'));
@@ -88,7 +97,7 @@ function main() {
   if(metadata.status!==0) throw new Error(metadata.stderr || 'cargo metadata failed');
   const dependencies=JSON.parse(metadata.stdout).packages.map(({name,version,license,source})=>({name,version,license,source}));
   writeFileSync(path.join(stage,'DEPENDENCIES.json'),JSON.stringify(dependencies,null,2));
-  writeFileSync(path.join(stage,'DISTRIBUTION-NOTICE.txt'),'Development package, not a compliance-approved release. DEPENDENCIES.json is an inventory, not a complete SBOM or license bundle. Review all third-party notices/source obligations and the project license before distribution. pngquant is included only when explicitly supplied.\n');
+  writeFileSync(path.join(stage,'DISTRIBUTION-NOTICE.txt'),'Development package, not a compliance-approved release. DEPENDENCIES.json is an inventory, not a complete SBOM or license bundle. pngquant is included with its license and source records in codecs/. Review all third-party notices/source obligations and the project license before distribution.\n');
   if(platform==='windows') {
     const quote=value=>`'${value.replaceAll("'","''")}'`;
     run('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-Command',`$ErrorActionPreference='Stop'; Compress-Archive -LiteralPath ${quote(stage)} -DestinationPath ${quote(path.join(out,cliName+config.archive))}`],env);

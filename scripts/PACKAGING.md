@@ -32,11 +32,11 @@ node scripts/package.mjs --help
 - Windows 默认采用 Tauri 的 WebView2 下载引导策略，安装环境可能需要联网；不包含完整离线运行时。Linux 需在预期最低 glibc 基线系统构建，并核对 WebKitGTK/系统动态依赖，CLI archive 不代表全静态二进制；macOS 需 Xcode Command Line Tools，不能假设 Intel/ARM 编码器二进制可互换。
 - 目前无签名、公证、自动发布配置。不注入或读取签名凭据。macOS/Windows 对未签名开发产物可能显示系统警告；正式发布需另行配置并验证签名/公证。
 
-## 可选 pngquant 资源
+## 必需 pngquant 资源
 
-默认不打包 pngquant；PNG 标准/无损、JPEG、WebP 正常工作，有损 PNG 显示不可用。不要将开发用 Windows 二进制用于其他系统/架构。
+打包默认从 `resources/codecs/<target>/` 读取 pngquant，也可用 `--codecs` / `-Codecs` 指定其他目录。缺少工具或许可/来源文件立即失败，不再静默生成无 PNG 有损能力的包；原生打包前运行 `pngquant --version` 检查可执行性。Windows 目录已提供官方 2.17.0 工具；Linux/macOS 需要准备各自目标平台/架构的工具，不会复用 Windows 二进制。
 
-显式准备与目标平台/架构匹配、合法取得的目录（建议放仓库 `.cache/release-codecs/<target>/`）：
+准备与目标平台/架构匹配、合法取得的目录：
 
 ```text
 codecs/
@@ -55,7 +55,7 @@ sh scripts/package-linux.sh --codecs .cache/release-codecs/x86_64-unknown-linux-
 sh scripts/package-macos.sh --codecs .cache/release-codecs/aarch64-apple-darwin
 ```
 
-目录内全部文件通过 Tauri resource mapping 放进 GUI 的 `codecs/`，CLI 则放在可执行文件旁的 `codecs/`。GUI 使用 Tauri resource_dir 查找，CLI 不依赖 cwd/PATH。脚本检查资源、许可/来源文件存在，不代替架构/版本/许可证审核；不自动下载 pngquant。macOS 嵌入可执行工具的签名也需发布者处理。
+目录内全部文件通过 Tauri resource mapping 放进 GUI 安装资源的 `codecs/`，同时复制到原始 desktop exe 旁和 CLI 包可执行文件旁的 `codecs/`。GUI 使用 Tauri resource_dir 查找，CLI 不依赖 cwd/PATH。单独移动 exe 时必须一同携带 `codecs/`；不要只复制 exe。脚本检查工具、许可/来源文件存在并运行版本探测，不代替架构/版本/许可证审核；不自动下载 pngquant。macOS 嵌入可执行工具的签名也需发布者处理。
 
 `DEPENDENCIES.json` 仅为 Cargo 依赖清单，不是完整 SBOM、前端依赖许可包或授权证明。项目许可证尚未确定；正式分发前还需补齐本项目许可证、Rust/npm/原生库 notices、必要源码与 pngquant GPL/商业许可义务。生成本地开发安装包不等于完成发布合规。
 
