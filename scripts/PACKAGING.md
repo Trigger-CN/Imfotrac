@@ -34,7 +34,25 @@ node scripts/package.mjs --help
 
 ## 必需 pngquant 资源
 
-打包默认从 `resources/codecs/<target>/` 读取 pngquant，也可用 `--codecs` / `-Codecs` 指定其他目录。缺少工具或许可/来源文件立即失败，不再静默生成无 PNG 有损能力的包；原生打包前运行 `pngquant --version` 检查可执行性。Windows 目录已提供官方 2.17.0 工具；Linux/macOS 需要准备各自目标平台/架构的工具，不会复用 Windows 二进制。
+打包默认从 `resources/codecs/<target>/` 读取 pngquant，也可用 `--codecs` / `-Codecs` 指定其他目录。四个目标均已提供官网工具、原始版权声明和来源校验记录：Windows x86_64 为 2.17.0；Linux x86_64 为 3.0.3；macOS Intel / Apple Silicon 均使用官网 3.0.3 Universal（二进制原样保留双架构，不裁切以免破坏上游签名）。缺少工具或许可/来源文件立即失败；原生打包前运行 `pngquant --version` 检查可执行性。内置Unix工具在打包前恢复执行位，显式 `--codecs` 的自定义工具由提供者设置执行权限。
+
+### 恢复或校验 Linux/macOS 资源
+
+资源已纳入仓库，正常打包不下载 pngquant。需要恢复资源时，在任意平台使用 Python 3.12+：
+
+```sh
+python scripts/prepare-pngquant.py --target x86_64-unknown-linux-gnu
+python scripts/prepare-pngquant.py --target x86_64-apple-darwin
+python scripts/prepare-pngquant.py --target aarch64-apple-darwin
+# 仅校验现有文件，不写资源；可用 --archive 指定已下载的官方 tar.bz2
+python scripts/prepare-pngquant.py --target aarch64-apple-darwin --check
+python -B scripts/test_prepare_pngquant.py
+node --test scripts/package.test.mjs
+```
+
+脚本仅访问 `https://pngquant.org/` 官方下载，固定归档 SHA-256，检查 ELF / Mach-O 架构，只提取指定的三个普通文件；上游同名URL内容变化会失败，不自动接受新hash。已有不同文件不覆盖。SOURCE.txt 记录版本、下载地址、归档/工具hash、GPL声明及未审核边界。准备资源不代表在 Windows 上运行或验收 Linux/macOS 工具。
+
+### 自定义资源目录
 
 准备与目标平台/架构匹配、合法取得的目录：
 
@@ -57,7 +75,13 @@ sh scripts/package-macos.sh --codecs .cache/release-codecs/aarch64-apple-darwin
 
 目录内全部文件通过 Tauri resource mapping 放进 GUI 安装资源的 `codecs/`，同时复制到原始 desktop exe 旁和 CLI 包可执行文件旁的 `codecs/`。GUI 使用 Tauri resource_dir 查找，CLI 不依赖 cwd/PATH。单独移动 exe 时必须一同携带 `codecs/`；不要只复制 exe。脚本检查工具、许可/来源文件存在并运行版本探测，不代替架构/版本/许可证审核；不自动下载 pngquant。macOS 嵌入可执行工具的签名也需发布者处理。
 
-`DEPENDENCIES.json` 仅为 Cargo 依赖清单，不是完整 SBOM、前端依赖许可包或授权证明。项目许可证尚未确定；正式分发前还需补齐本项目许可证、Rust/npm/原生库 notices、必要源码与 pngquant GPL/商业许可义务。生成本地开发安装包不等于完成发布合规。
+### GPLv3 与发布边界
+
+pngquant 附带的许可正文为 **GNU GENERAL PUBLIC LICENSE, Version 3, 29 June 2007**。上游版权声明允许 **GPL v3 or later**（SPDX：`GPL-3.0-or-later`）；该日期是 GPLv3 正文日期，不是 pngquant 版本日期。每个目标包均保留原始 COPYRIGHT 全文为 LICENSE.txt，不删改原有版权/历史许可。本项目按 GPL 路线携带这些工具，不要求购买商业许可；若另行采用商业授权，应有有效授权记录。
+
+GPLv3 允许按条款复制、修改和分发；公开分发二进制仍需满足对应源码、许可和通知等义务。**仓库内来源URL不等于已提供完整对应源码或有效源码要约**。这些官网预编译版本的完整构建选项和依赖源码尚未独立审核，当前仍是本地开发包，不是已完成合规的正式发布。
+
+`DEPENDENCIES.json` 仅为 Cargo 清单，不是完整 SBOM、前端依赖许可包或授权证明。本应用自身许可证尚未确定，未因携带 pngquant 自动改为 GPL；正式分发前需审核具体集成方式、完善本项目许可证及 Rust/npm/原生库 notices，并落实对应源码义务。
 
 ## 验收边界
 

@@ -95,7 +95,7 @@ sh scripts/package-macos.sh --target aarch64-apple-darwin
 sh scripts/package-macos.sh --target x86_64-apple-darwin
 ```
 
-分别在对应原生系统执行。Windows 生成 NSIS 安装包和 CLI zip，Linux 生成 AppImage/deb 和 CLI tar.gz，macOS 生成 DMG 和 CLI tar.gz；产物放 `dist/packages/<version>/<target>/build-*/`。默认必须包含 `resources/codecs/<target>/` 的 pngquant 和许可/来源文件；Windows 已提供 2.17.0，其他平台需准备匹配工具，缺失即停止打包。可用 `--codecs` 覆盖资源目录。前置依赖、资源目录格式、未签名开发包和发布合规边界见 [打包说明](scripts/PACKAGING.md)。
+分别在对应原生系统执行。Windows 生成 NSIS 安装包和 CLI zip，Linux 生成 AppImage/deb 和 CLI tar.gz，macOS 生成 DMG 和 CLI tar.gz；产物放 `dist/packages/<version>/<target>/build-*/`。四个目标已提供 `resources/codecs/<target>/` 的官网 pngquant、原始许可和来源记录：Windows 2.17.0、Linux x86_64 / macOS 双架构 3.0.3。缺失即停止打包，可用 `--codecs` 覆盖目录。资源恢复脚本、固定hash、前置依赖和 GPL 发布边界见 [打包说明](scripts/PACKAGING.md)。
 
 ## CLI 示例
 
@@ -123,7 +123,7 @@ CLI 退出码：0 完成（可含策略跳过）；1 部分失败/扫描遗漏�
 ## 当前限制与后续工作
 
 - 这是第一轮实现，尚未完成 DESIGN.md 全部验收项，暂未制作签名安装包或验证 Linux/macOS。
-- Windows 打包资源已包含 pngquant 2.17.0；Linux/macOS 工具仍需按目标平台提供。正式对外分发前需落实 GPL/商业许可、完整对应源码和其他依赖声明，提供来源URL不等于已完成合规。
+- 四个目标的 pngquant 二进制已备齐，但版本不同：Windows 2.17.0，Linux/macOS 3.0.3；不保证各平台输出逐字节一致。非Windows仅完成资源结构/校验，尚未原生运行验收。正式分发前需落实 GPLv3 对应源码、许可及通知义务。
 - ICC→sRGB 颜色管理尚未接入：重编码时显式拒绝 ICC 图片和非标准 PNG gamma，不静默丢弃 profile；PNG 原文件无损路径可保留色彩信息。更复杂色彩声明、CMYK 等仍需完善测试。
 - 首版只处理静态、通用路径 8-bit SDR 图片；不支持 AVIF、HEIC、RAW、动画和 PDF/SVG。
 - 列表当前使用格式图标，缩略图服务、格式/状态筛选、移除与失败项快捷重试待补充。
@@ -137,7 +137,7 @@ CLI 退出码：0 完成（可含策略跳过）；1 部分失败/扫描遗漏�
 
 [DESIGN.md](DESIGN.md) 保留完整目标架构与验收标准；它与本节当前状态分别描述“目标”和“已实现范围”。
 
-本项目许可证尚未确定。pngquant/libimagequant 的 GPL 或商业许可需在分发前落实，子进程调用不自动免除合规义务。oxipng、libjpeg-turbo、libwebp 和所有绑定及传递依赖需随发布附必要声明与来源记录。当前仓库未提供正式二进制分发或完整 SBOM。
+本应用自身许可证尚未确定。随附 pngquant 的正文为 **GNU GENERAL PUBLIC LICENSE, Version 3, 29 June 2007**；上游版权声明为 **GPL v3 or later（GPL-3.0-or-later）**，每个目标保留完整原文。本次按 GPL 路线携带工具，GPL 不要求购买商业许可，但公开分发仍须落实对应源码和通知等条款；子进程调用不自动免除义务。oxipng、libjpeg-turbo、libwebp 和所有绑定及传递依赖亦需附必要声明与来源记录。尚未完成正式分发合规审核或完整 SBOM。
 
 ## 本轮验证记录
 
@@ -146,4 +146,4 @@ CLI 退出码：0 完成（可含策略跳过）；1 部分失败/扫描遗漏�
 - 本轮配置持久化：3 项设置存储测试通过（默认/往返及输出目录保持、坏文件保留、非法参数不覆盖），核心/CLI 19 项回归测试通过，Tauri `cargo check --locked` 通过。前端类型检查通过；模拟 IPC 的配置加载不覆盖、保存合并、关闭刷新及坏配置写保护检查通过，真实 GUI 重启恢复尚待验收。
 - Node 曾将若干 Vue 文件读为 `%TSD-Header-###%` 数据。本轮 `ConversionSettings.vue` 也出现该读取异常；按用户授权删除重建后，Node 已恢复读取 4745 字节正常源码，完整 `npm run build`（vue-tsc + Vite，28 modules）通过。读取差异的根因仍未确认，未修改安全软件设置。
 - 打包脚本 4 项 Node 测试通过（默认资源、许可/来源文件必需、三种非Windows目标资源选择、错误路径/参数）。Windows release 和含 pngquant 2.17.0 的 NSIS 安装包生成成功（约 3.02 MiB），CLI zip 同时含工具及许可/来源文件；SHA256、解压后不同 cwd 的 png-lossy 能力和实际 PNG 有损转换检查通过。生成的 NSIS 指令确认安装 `codecs/pngquant.exe`，原始 desktop exe 旁也复制 codecs；未执行安装器、未验收安装后 GUI，未签名。首次 NSIS 工具解压曾报拒绝访问，保留原缓存重试成功，未修改权限或安全设置。
-- Linux/macOS 尚未原生构建，需准备各自 pngquant 后再运行打包。未执行本轮真实桌面预览/导出验收；当前 JPEG 原生库在本机缺 NASM 的情况下未启用 SIMD，不代表正式发布性能。
+- Linux/macOS 官网 pngquant 3.0.3 已加入，Linux ELF x86_64、macOS Universal x86_64+arm64 结构及固定归档hash检查通过；未原生构建/运行或安装验收。未执行本轮真实桌面预览/导出验收；当前 JPEG 原生库在本机缺 NASM 的情况下未启用 SIMD，不代表正式发布性能。

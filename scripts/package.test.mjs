@@ -10,10 +10,12 @@ const script=path.join(root,'scripts/package.mjs');
 mkdirSync(path.join(root,'.cache'),{recursive:true});
 const run=(...args)=>spawnSync(process.execPath,[script,...args],{cwd:root,encoding:'utf8'});
 
-test('Windows default package requires the checked-in pngquant resources',()=>{
-  const result=run('windows','--dry-run');
-  assert.equal(result.status,0,result.stderr);
-  assert.equal(JSON.parse(result.stdout).codecs,path.join(root,'resources/codecs/x86_64-pc-windows-msvc'));
+test('all default packages include the correct checked-in pngquant resources',()=>{
+  for(const [platform,target] of [['windows','x86_64-pc-windows-msvc'],['linux','x86_64-unknown-linux-gnu'],['macos','x86_64-apple-darwin'],['macos','aarch64-apple-darwin']]) {
+    const result=run(platform,'--target',target,'--dry-run');
+    assert.equal(result.status,0,result.stderr);
+    assert.equal(JSON.parse(result.stdout).codecs,path.join(root,'resources/codecs',target));
+  }
 });
 test('explicit codecs must include both license and source records',()=>{
   const directory=mkdtempSync(path.join(root,'.cache','codec-test-'));

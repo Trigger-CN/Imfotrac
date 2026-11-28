@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { constants, accessSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { constants, accessSync, chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildEnv, desktop, root } from './build-env.mjs';
 
@@ -46,6 +46,7 @@ function main() {
   target ||= platform==='macos' && process.arch==='arm64' ? config.triples[0] : config.triples.at(-1);
   if(!config.triples.includes(target)) throw new Error(`Unsupported ${platform} target: ${target}`);
   if(!dry && process.platform!==config.host) throw new Error(`Build ${platform} packages on ${config.host}, not ${process.platform}`);
+  const bundledCodecs=!codecs;
   codecs ||= path.join(root,'resources','codecs',target);
   if(!existsSync(codecs)) throw new Error(`Missing pngquant resources for ${target}: ${codecs}. Supply --codecs with the target binary, LICENSE.txt and SOURCE.txt.`);
   const codecFiles={};
@@ -56,6 +57,8 @@ function main() {
       const full=path.join(codecs,required);
       if(!existsSync(full) || !lstatSync(full).isFile() || lstatSync(full).isSymbolicLink()) throw new Error(`Missing regular file: ${full}`);
     }
+    // A Windows checkout cannot preserve Unix executable bits; restore our bundled tool only.
+    if(!dry && bundledCodecs && platform!=='windows') chmodSync(path.join(codecs,binary),0o755);
     if(!dry && platform!=='windows') accessSync(path.join(codecs,binary),constants.X_OK);
     if(!dry) {
       const probe=spawnSync(path.join(codecs,binary),['--version'],{encoding:'utf8',timeout:10000});

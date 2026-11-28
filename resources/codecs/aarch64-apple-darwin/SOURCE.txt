@@ -1,0 +1,13 @@
+pngquant 3.0.3 (Rust), unmodified official binary.
+Target: aarch64-apple-darwin
+Download: https://pngquant.org/pngquant.tar.bz2
+Archive SHA-256: 68c32e4988d3f99f79f0642a94900756b7a2a463166067c5862826ced1e0ce1e
+pngquant SHA-256: 00d3e980ab3c3c39a9df1069b406f4e5013b97394988f66d8356d4d7d05f011c
+Upstream: https://pngquant.org/
+Source: https://github.com/kornelski/pngquant/tree/3.0.3
+License: GPL-3.0-or-later. See LICENSE.txt: GNU GENERAL PUBLIC LICENSE, Version 3, 29 June 2007, plus original copyright notices.
+The upstream copyright grants GPL v3 or later; the license text date is not the program release date.
+macOS archive is Universal (Intel x86_64 + Apple Silicon arm64); it is retained unmodified to preserve upstream signatures.
+Hashes pin observed official downloads; no independent publisher checksum was provided.
+Build options and complete corresponding source for these prebuilt binaries have not been independently audited.
+Before third-party distribution, provide complete corresponding source and required notices under GPLv3 (or document a separate applicable commercial license). A source URL alone is not a completed source offer.
