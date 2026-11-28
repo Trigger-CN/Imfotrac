@@ -408,7 +408,7 @@ Ctrl+C 首次触发协作取消，停止接收新任务、取消子进程并清�
 
 ### 9.2 许可证
 
-- pngquant/libimagequant 采用 GPL 或商业许可路线；闭源分发前审查具体版本、集成和分发方式。调用独立 CLI 不能被当作自动免除合规义务。
+- Imfotrac 原创代码、脚本和文档采用 GPL-3.0-or-later，完整 GPLv3 正文及授权声明分别见根目录 LICENSE、NOTICE.txt；第三方保留原有许可。本项目按 GPL 路线携带 pngquant，调用独立 CLI 不能被当作自动免除合规义务。
 - 为 pngquant、oxipng、libjpeg-turbo、libwebp、颜色管理库和全部传递依赖保存版本、来源、许可证、构建选项及必要 notices。
 - 后续加入 AVIF/HEIC 时重新评估编码器依赖、许可证及适用地区的专利/分发风险，不沿用其他格式的结论。
 - 发布前生成依赖清单/SBOM 和第三方许可文件；如采用 GPL 分发，落实相应源码等义务；如采用商业授权，保留可核验授权记录。

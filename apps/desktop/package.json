@@ -2,6 +2,7 @@
   "name": "imfotrac-desktop-ui",
   "private": true,
   "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": { "dev": "vite --host 127.0.0.1", "build": "vue-tsc --noEmit && vite build", "tauri": "node ../../scripts/tauri.mjs" },
   "dependencies": { "@tauri-apps/api": "^2", "@tauri-apps/plugin-dialog": "^2", "vue": "^3.5" },

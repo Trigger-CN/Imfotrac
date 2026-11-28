@@ -119,7 +119,9 @@ pngquant 附带的许可正文为 **GNU GENERAL PUBLIC LICENSE, Version 3, 29 Ju
 
 GPLv3 允许按条款复制、修改和分发；公开分发二进制仍需满足对应源码、许可和通知等义务。**仓库内来源URL不等于已提供完整对应源码或有效源码要约**。这些官网预编译版本的完整构建选项和依赖源码尚未独立审核，当前仍是本地开发包，不是已完成合规的正式发布。
 
-`DEPENDENCIES.json` 仅为 Cargo 清单，不是完整 SBOM、前端依赖许可包或授权证明。本应用自身许可证尚未确定，未因携带 pngquant 自动改为 GPL；正式分发前需审核具体集成方式、完善本项目许可证及 Rust/npm/原生库 notices，并落实对应源码义务。
+Imfotrac 原创代码、脚本和文档采用 **GPL-3.0-or-later**，根目录 `LICENSE` 保存 GNU 官方 GPLv3 正文，`NOTICE.txt` 声明本项目的 GPL v3 或更高版本授权和无担保条款。新生成的 CLI 归档根目录包含二者，GUI 安装资源和原始桌面可执行文件旁包含 `legal/LICENSE`、`legal/NOTICE.txt`；不覆盖 `codecs/` 中第三方声明。
+
+`DEPENDENCIES.json` 仅为 Cargo 清单，不是完整 SBOM、前端依赖许可包或授权证明。第三方组件保留原许可，正式分发前仍需审核具体集成方式、完善 Rust/npm/原生库 notices，并落实本项目及工具的对应源码义务；添加 LICENSE 不代表完成这些工作。既有 tag 和安装包不自动更新，本轮未重建或重推 v0.1.0。
 
 ## 验收边界
 

@@ -1,0 +1,24 @@
+Imfotrac — Trigger`s Image Form Transformer Client
+Copyright (C) 2026 Trigger-CN and contributors
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Imfotrac's original code, scripts and documentation are free software: you can
+redistribute them and/or modify them under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+Imfotrac is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+Imfotrac in LICENSE. If not, see <https://www.gnu.org/licenses/>.
+
+Third-party components retain their original copyrights and license terms.
+This notice does not replace or relicense those components. In particular,
+bundled pngquant copyright/license and source records are in codecs/ in binary
+packages, or resources/codecs/<target>/ in this repository.
+
+Distributors must satisfy the applicable corresponding-source and notice
+requirements for Imfotrac and its dependencies. Adding this license and notice
+alone does not complete binary-distribution compliance. See scripts/PACKAGING.md.

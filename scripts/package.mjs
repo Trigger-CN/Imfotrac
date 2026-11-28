@@ -67,6 +67,7 @@ function main() {
     }
     for(const full of files(codecs,true)) codecFiles[full]=`codecs/${path.relative(codecs,full).split(path.sep).join('/')}`;
   }
+  for(const name of ['LICENSE','NOTICE.txt']) codecFiles[path.join(root,name)]=`legal/${name}`;
   const version=JSON.parse(readFileSync(path.join(desktop,'src-tauri/tauri.conf.json'),'utf8')).version;
   console.log(JSON.stringify({platform,target,version,bundles:config.bundles,codecs:codecs??null,output:`dist/packages/${version}/${target}/<unique-run>`},null,2));
   if(dry) return;
@@ -88,6 +89,8 @@ function main() {
   const release=path.join(env.CARGO_TARGET_DIR,...(host===target?[]:[target]),'release');
   // The raw desktop executable also needs its adjacent codecs, not only the installer.
   cpSync(codecs,path.join(release,'codecs'),{recursive:true});
+  mkdirSync(path.join(release,'legal'));
+  for(const name of ['LICENSE','NOTICE.txt']) copyFileSync(path.join(root,name),path.join(release,'legal',name));
   const parent=path.join(root,'dist','packages',version,target);
   mkdirSync(parent,{recursive:true});
   const out=mkdtempSync(path.join(parent,'build-'));
@@ -95,12 +98,13 @@ function main() {
   mkdirSync(stage);
   copyFileSync(path.join(release,platform==='windows'?'imfotrac.exe':'imfotrac'),path.join(stage,platform==='windows'?'imfotrac.exe':'imfotrac'));
   copyFileSync(path.join(root,'README.md'),path.join(stage,'README.md'));
+  for(const name of ['LICENSE','NOTICE.txt']) copyFileSync(path.join(root,name),path.join(stage,name));
   if(codecs) cpSync(codecs,path.join(stage,'codecs'),{recursive:true});
   const metadata=spawnSync('cargo',['metadata','--locked','--format-version','1'],{cwd:root,env,encoding:'utf8',maxBuffer:32*1024*1024});
   if(metadata.status!==0) throw new Error(metadata.stderr || 'cargo metadata failed');
   const dependencies=JSON.parse(metadata.stdout).packages.map(({name,version,license,source})=>({name,version,license,source}));
   writeFileSync(path.join(stage,'DEPENDENCIES.json'),JSON.stringify(dependencies,null,2));
-  writeFileSync(path.join(stage,'DISTRIBUTION-NOTICE.txt'),'Development package, not a compliance-approved release. DEPENDENCIES.json is an inventory, not a complete SBOM or license bundle. pngquant is included with its license and source records in codecs/. Review all third-party notices/source obligations and the project license before distribution.\n');
+  writeFileSync(path.join(stage,'DISTRIBUTION-NOTICE.txt'),'Imfotrac is licensed under GPL-3.0-or-later; see LICENSE and NOTICE.txt. Development package, not a compliance-approved release. DEPENDENCIES.json is an inventory, not a complete SBOM or license bundle. pngquant retains its original license and source records in codecs/. Review all third-party notices and fulfill applicable corresponding-source obligations before distribution.\n');
   if(platform==='windows') {
     const quote=value=>`'${value.replaceAll("'","''")}'`;
     run('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-Command',`$ErrorActionPreference='Stop'; Compress-Archive -LiteralPath ${quote(stage)} -DestinationPath ${quote(path.join(out,cliName+config.archive))}`],env);

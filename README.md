@@ -143,7 +143,9 @@ CLI 退出码：0 完成（可含策略跳过）；1 部分失败/扫描遗漏�
 
 [DESIGN.md](DESIGN.md) 保留完整目标架构与验收标准；它与本节当前状态分别描述“目标”和“已实现范围”。
 
-本应用自身许可证尚未确定。随附 pngquant 的正文为 **GNU GENERAL PUBLIC LICENSE, Version 3, 29 June 2007**；上游版权声明为 **GPL v3 or later（GPL-3.0-or-later）**，每个目标保留完整原文。本次按 GPL 路线携带工具，GPL 不要求购买商业许可，但公开分发仍须落实对应源码和通知等条款；子进程调用不自动免除义务。oxipng、libjpeg-turbo、libwebp 和所有绑定及传递依赖亦需附必要声明与来源记录。尚未完成正式分发合规审核或完整 SBOM。
+Imfotrac 的原创代码、脚本和文档采用 **GNU GPL v3 或更高版本（SPDX：`GPL-3.0-or-later`）**。完整 GPLv3 正文见 [LICENSE](LICENSE)，本项目授权与免责声明见 [NOTICE.txt](NOTICE.txt)。你可以按条款使用、修改和再分发；软件不提供担保。第三方组件保留各自原有版权与许可证，不因本项目选择 GPL 而改写。
+
+随附 pngquant 的正文为 **GNU GENERAL PUBLIC LICENSE, Version 3, 29 June 2007**；上游版权声明为 **GPL v3 or later（GPL-3.0-or-later）**，每个目标保留完整原文。GPL 不要求购买商业许可，但公开分发仍须落实对应源码和通知等条款；子进程调用不自动免除义务。oxipng、libjpeg-turbo、libwebp 和所有绑定及传递依赖亦需附必要声明与来源记录。加入本项目许可证不代表已完成正式分发合规审核或完整 SBOM。新生成的 CLI 包包含 LICENSE/NOTICE.txt，桌面包携带于 legal/ 资源目录；已有 v0.1.0 tag 和历史产物不随工作区变更而更新。
 
 ## 本轮验证记录
 

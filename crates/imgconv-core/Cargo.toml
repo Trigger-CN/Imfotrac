@@ -3,6 +3,7 @@ name = "imgconv-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 [dependencies]
 imgconv-codecs = { path = "../imgconv-codecs" }
