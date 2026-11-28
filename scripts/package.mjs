@@ -89,7 +89,7 @@ function main() {
   const release=path.join(env.CARGO_TARGET_DIR,...(host===target?[]:[target]),'release');
   // The raw desktop executable also needs its adjacent codecs, not only the installer.
   cpSync(codecs,path.join(release,'codecs'),{recursive:true});
-  mkdirSync(path.join(release,'legal'));
+  mkdirSync(path.join(release,'legal'),{recursive:true});
   for(const name of ['LICENSE','NOTICE.txt']) copyFileSync(path.join(root,name),path.join(release,'legal',name));
   const parent=path.join(root,'dist','packages',version,target);
   mkdirSync(parent,{recursive:true});
