@@ -1,7 +1,7 @@
-# imgConv 跨平台批量图片转换应用设计
+# Imfotrac 跨平台批量图片转换应用设计
 
 > 状态：待实现的设计基线；本文不是功能已完成的声明。  
-> 产品名：暂用 imgConv。  
+> 产品名：Imfotrac，意为 **Trigger`s Image Form Transformer Client**。内部 crate 沿用 imgconv-*，应用标识/配置目录保留以兼容已有安装。
 > 技术路线：Tauri 2 + Vue 3 + TypeScript + Rust；pngquant 负责 PNG 有损压缩，oxipng 负责 PNG 无损优化。  
 > 目标系统：Windows、Linux、macOS；提供图形界面和不依赖桌面环境的独立 CLI。
 
@@ -289,7 +289,7 @@ Vue 3 + TypeScript
 
 ### 7.1 发布与依赖
 
-命令名暂定 `imgconv`，桌面程序暂定 `imgconv-desktop`。提供独立 CLI 分发包，包含所需编解码资源，不要求安装桌面版或启动 GUI。桌面包可同时附带 CLI，但不会未经同意修改系统 PATH。
+命令名为 `imfotrac`，桌面程序为 `imfotrac-desktop`。提供独立 CLI 分发包，包含所需编解码资源，不要求安装桌面版或启动 GUI。桌面包可同时附带 CLI，但不会未经同意修改系统 PATH。
 
 CLI 的帮助、版本和能力列表无需创建窗口。无 display、无 DBus 用户会话、标准输入关闭时仍可运行常规转换；缺少实际编码运行库时给出具体错误。
 
@@ -297,30 +297,30 @@ CLI 的帮助、版本和能力列表无需创建窗口。无 display、无 DBus
 
 ```sh
 # 文件夹递归批量转换；默认 PNG/JPEG/WebP 图片均可成为输入
-imgconv convert ./photos --to webp --quality 82 --output ./export
+imfotrac convert ./photos --to webp --quality 82 --output ./export
 
 # 单图转换：透明区域以白色合成，尺寸不变
-imgconv convert ./logo.png --to jpeg --quality 90 --background '#FFFFFF'
+imfotrac convert ./logo.png --to jpeg --quality 90 --background '#FFFFFF'
 
 # PNG 有损：质量区间是 pngquant 语义，不等同于 JPEG/WebP 的 quality
-imgconv convert ./photos --to png --png-mode lossy --png-quality 65-85 --output ./png-out
+imfotrac convert ./photos --to png --png-mode lossy --png-quality 65-85 --output ./png-out
 
 # 已有 PNG 无损优化，结果没有更小时不保存
-imgconv convert ./screenshots --to png --png-mode lossless --input-format png --only-if-smaller
+imfotrac convert ./screenshots --to png --png-mode lossless --input-format png --only-if-smaller
 
 # 仅读取当前层；预演不创建输出目录或编码结果
-imgconv convert ./photos --to webp --no-recursive --dry-run
+imfotrac convert ./photos --to webp --no-recursive --dry-run
 
 # 为脚本输出 JSON Lines（PowerShell、sh 等均可重定向）
-imgconv convert ./photos --to webp --output ./export --json > result.jsonl
+imfotrac convert ./photos --to webp --output ./export --json > result.jsonl
 
 # 查看当前构建实际支持的能力
-imgconv capabilities --json
-imgconv --help
-imgconv --version
+imfotrac capabilities --json
+imfotrac --help
+imfotrac --version
 ```
 
-Windows 路径遵循当前 shell 的引号规则，例如 `imgconv convert "D:\Pictures\Input" --to webp --output "D:\Pictures\Export"`。不依赖 shell 展开 `*.png`；首版不实现内部 glob，使用文件夹输入和 `--input-format` 过滤。以 `-` 开头的输入使用绝对路径或置于参数终止符 `--` 后。
+Windows 路径遵循当前 shell 的引号规则，例如 `imfotrac convert "D:\Pictures\Input" --to webp --output "D:\Pictures\Export"`。不依赖 shell 展开 `*.png`；首版不实现内部 glob，使用文件夹输入和 `--input-format` 过滤。以 `-` 开头的输入使用绝对路径或置于参数终止符 `--` 后。
 
 ### 7.3 参数契约
 

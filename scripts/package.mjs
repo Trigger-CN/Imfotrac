@@ -91,9 +91,9 @@ function main() {
   const parent=path.join(root,'dist','packages',version,target);
   mkdirSync(parent,{recursive:true});
   const out=mkdtempSync(path.join(parent,'build-'));
-  const cliName=`imgconv-cli-${version}-${target}`, stage=path.join(out,cliName);
+  const cliName=`imfotrac-cli-${version}-${target}`, stage=path.join(out,cliName);
   mkdirSync(stage);
-  copyFileSync(path.join(release,platform==='windows'?'imgconv.exe':'imgconv'),path.join(stage,platform==='windows'?'imgconv.exe':'imgconv'));
+  copyFileSync(path.join(release,platform==='windows'?'imfotrac.exe':'imfotrac'),path.join(stage,platform==='windows'?'imfotrac.exe':'imfotrac'));
   copyFileSync(path.join(root,'README.md'),path.join(stage,'README.md'));
   if(codecs) cpSync(codecs,path.join(stage,'codecs'),{recursive:true});
   const metadata=spawnSync('cargo',['metadata','--locked','--format-version','1'],{cwd:root,env,encoding:'utf8',maxBuffer:32*1024*1024});

@@ -1,4 +1,8 @@
-# 原生平台打包
+# Imfotrac 原生平台打包
+
+Imfotrac 意为 **Trigger`s Image Form Transformer Client**。桌面程序名为 `imfotrac-desktop`（Windows 带 `.exe`），CLI 命令为 `imfotrac`，CLI 归档名为 `imfotrac-cli-<version>-<target>.zip` / `.tar.gz`；桌面安装包使用 Imfotrac 产品名称。
+
+内部 Rust 包名仍为 `imgconv-*`。为保留已有安装与设置，应用标识 `com.triggercn.imgconv`、配置目录和 `IMGCONV_DATA_DIR` 环境变量不变；这不影响对外产品名称。
 
 在对应系统运行，不是从 Windows 交叉生成三平台安装包。需要 Rust 1.88+、Node 20+、npm、CMake、原生 C/C++ 工具链，以及 Tauri 平台依赖。先在 `apps/desktop` 执行 `npm ci`。图标已纳入仓库，修改图标时用 `python scripts/generate_icon.py` 重建。
 

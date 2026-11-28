@@ -3,7 +3,12 @@ use imgconv_core::{Conflict, Format, PngMode, Spec};
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(version, about = "本地批量图片转换工具（无需图形环境）")]
+#[command(
+    name = "imfotrac",
+    version,
+    about = "Imfotrac · 本地批量图片转换工具（无需图形环境）",
+    long_about = "Imfotrac — Trigger`s Image Form Transformer Client\n本地批量图片转换工具（无需图形环境）"
+)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Commands,

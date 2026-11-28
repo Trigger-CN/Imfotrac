@@ -1,6 +1,21 @@
 use std::process::Command;
 fn cli() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_imgconv"))
+    Command::new(env!("CARGO_BIN_EXE_imfotrac"))
+}
+#[test]
+fn help_and_version_use_imfotrac_brand() {
+    let help = cli().arg("--help").output().unwrap();
+    assert!(help.status.success());
+    let text = String::from_utf8(help.stdout).unwrap();
+    assert!(text.contains("Trigger`s Image Form Transformer Client"));
+    assert!(text.contains("Usage: imfotrac"));
+    let version = cli().arg("--version").output().unwrap();
+    assert!(version.status.success());
+    assert!(
+        String::from_utf8(version.stdout)
+            .unwrap()
+            .starts_with("imfotrac ")
+    );
 }
 #[test]
 fn capabilities_are_machine_readable() {

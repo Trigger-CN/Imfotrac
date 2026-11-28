@@ -20,7 +20,7 @@ const completed = computed(() => Object.keys(results).length);
       <div class="brand">
         <div class="brand-icon">◈</div>
         <div>
-          <h1>imgConv<span>STUDIO</span></h1>
+          <h1 title="Trigger`s Image Form Transformer Client">Imfotrac<span>STUDIO</span></h1>
           <p>批量转换，更轻一点</p>
         </div>
       </div>

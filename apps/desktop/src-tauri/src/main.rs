@@ -69,5 +69,5 @@ fn main() {
             }
         })
         .run(context)
-        .expect("无法启动 imgConv");
+        .expect("无法启动 Imfotrac");
 }

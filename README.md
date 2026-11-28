@@ -1,6 +1,10 @@
-# imgConv
+# Imfotrac
+
+**Trigger`s Image Form Transformer Client**
 
 本地批量图片转换与压缩应用，采用 **Tauri 2 + Vue 3 + TypeScript + Rust**。提供桌面 GUI 与不依赖图形环境的独立 CLI，目标平台为 Windows、Linux、macOS。
+
+对外产品名为 Imfotrac，CLI 命令为 `imfotrac`，桌面可执行文件为 `imfotrac-desktop`。内部 Rust crate/目录沿用 `imgconv-*`；为兼容已有安装和转换配置，应用标识 `com.triggercn.imgconv`、配置路径及 `IMGCONV_DATA_DIR` 环境变量保持不变。
 
 > **当前状态：开发中的功能原型，不是正式发布版。** 已有模块化代码与构建入口；完整目标见 [DESIGN.md](DESIGN.md)。当前实现边界见下文，不应将设计中的全部能力视为已完成。
 
@@ -99,21 +103,21 @@ sh scripts/package-macos.sh --target x86_64-apple-darwin
 
 ## CLI 示例
 
-构建后执行 `target/debug/imgconv`（Windows 为 `imgconv.exe`），或使用 `cargo run -p imgconv-cli --` 前缀：
+构建后执行 `target/debug/imfotrac`（Windows 为 `imfotrac.exe`），或使用 `cargo run -p imgconv-cli --` 前缀：
 
 ```sh
-imgconv convert ./photos --to webp --quality 82 --output ./export
-imgconv convert ./logo.png --to jpeg --quality 90 --background '#FFFFFF'
-imgconv convert ./screenshots --to png --png-mode lossless --input-format png --only-if-smaller
-imgconv convert ./photos --to webp --no-recursive --dry-run
-imgconv convert ./photos --to webp --output ./export --json > result.jsonl
-imgconv capabilities --json
+imfotrac convert ./photos --to webp --quality 82 --output ./export
+imfotrac convert ./logo.png --to jpeg --quality 90 --background '#FFFFFF'
+imfotrac convert ./screenshots --to png --png-mode lossless --input-format png --only-if-smaller
+imfotrac convert ./photos --to webp --no-recursive --dry-run
+imfotrac convert ./photos --to webp --output ./export --json > result.jsonl
+imfotrac capabilities --json
 ```
 
 PNG 有损压缩需要将合法取得的 pngquant 放入可执行文件旁的 `codecs/`，或显式指定：
 
 ```sh
-imgconv convert ./photos --to png --png-mode lossy --png-quality 65-85 --pngquant /absolute/path/to/pngquant
+imfotrac convert ./photos --to png --png-mode lossy --png-quality 65-85 --pngquant /absolute/path/to/pngquant
 ```
 
 Windows 将路径替换为对应 `.exe`。未安装 pngquant 时，有损模式明确不可用，不影响 PNG 无损、JPEG、WebP。详见 [资源说明](resources/codecs/README.md)。
