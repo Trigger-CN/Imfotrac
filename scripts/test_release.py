@@ -53,7 +53,10 @@ class ReleaseTests(unittest.TestCase):
                 out = release.collect(self.root, '1.2.3', target)
                 self.assertTrue((out / f'DEPENDENCIES-{target}.json').is_file())
                 self.assertTrue((out / f'DISTRIBUTION-NOTICE-{target}.txt').is_file())
-                for line in (out / f'SHA256SUMS-{target}.txt').read_text().splitlines():
+                checksums = (out / f'SHA256SUMS-{target}.txt').read_bytes()
+                self.assertNotIn(b'\r', checksums)
+                self.assertTrue(checksums.endswith(b'\n'))
+                for line in checksums.decode('utf-8').split('\n')[:-1]:
                     digest, name = line.split('  ', 1)
                     self.assertEqual(hashlib.sha256((out / name).read_bytes()).hexdigest(), digest)
                 with self.assertRaises(ValueError):
@@ -61,6 +64,22 @@ class ReleaseTests(unittest.TestCase):
                 for file in out.iterdir():
                     file.unlink()
                 out.rmdir()
+
+    def test_crlf_input_is_emitted_as_lf_for_linux_verification(self):
+        target = 'x86_64-pc-windows-msvc'
+        folder = self.package(target)
+        manifest = folder / 'SHA256SUMS.txt'
+        text = manifest.read_text(encoding='utf-8')
+        manifest.write_bytes(text.replace('\n', '\r\n').encode('utf-8'))
+        out = release.collect(self.root, '1.2.3', target)
+        data = (out / f'SHA256SUMS-{target}.txt').read_bytes()
+        self.assertNotIn(b'\r', data)
+        # Match Linux sha256sum's LF-only record splitting, without universal-newline decoding.
+        records = data.split(b'\n')
+        self.assertEqual(records[-1], b'')
+        for record in records[:-1]:
+            digest, name = record.decode('utf-8').split('  ', 1)
+            self.assertEqual(hashlib.sha256((out / name).read_bytes()).hexdigest(), digest)
 
     def test_tampering_missing_assets_and_stale_builds_fail(self):
         target = 'x86_64-pc-windows-msvc'

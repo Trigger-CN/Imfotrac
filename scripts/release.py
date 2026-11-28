@@ -80,7 +80,8 @@ def collect(root, version, target):
             destination = f'{item.stem}-{target}{item.suffix}'
         shutil.copyfile(package / name, out / destination)
         staged.append(f'{digest}  {destination}')
-    (out / f'SHA256SUMS-{target}.txt').write_text('\n'.join(staged) + '\n', encoding='utf-8')
+    # Linux sha256sum treats a CR from Windows CRLF as part of the asset filename.
+    (out / f'SHA256SUMS-{target}.txt').write_text('\n'.join(staged) + '\n', encoding='utf-8', newline='\n')
     return out
 
 
